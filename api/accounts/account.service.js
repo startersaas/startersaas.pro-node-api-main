@@ -1,4 +1,3 @@
-// ./api/accounts/account.service.js
 import Stripe from "stripe";
 import BaseService from "../../services/base.service.js";
 import Account from "./account.model.js";
@@ -31,6 +30,28 @@ class AccountService extends BaseService {
       account.stripeCustomerId = sCustomer.id;
       account.save();
     } catch (error) {}
+  }
+  
+  // Add new method to set or extend trial period
+  async setTrialPeriod(accountId, daysFromNow) {
+    try {
+      console.log(`Setting trial period for account ${accountId} to ${daysFromNow} days from now`);
+      
+      // Calculate the new trial end date
+      const trialEndDate = new Date();
+      trialEndDate.setDate(trialEndDate.getDate() + daysFromNow);
+      
+      // Update the account with the new trial end date
+      const result = await this.update(accountId, {
+        trialPeriodEndsAt: trialEndDate
+      });
+      
+      console.log(`Trial period updated successfully. New end date: ${trialEndDate}`);
+      return result;
+    } catch (error) {
+      console.error('Error setting trial period:', error);
+      throw error;
+    }
   }
 }
 

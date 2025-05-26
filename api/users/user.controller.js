@@ -62,92 +62,63 @@ async updateMe(req, res) {
   }
 }
 
-  /*async create(req, res) {
-    const errors = await UserValidator.onCreate(req.body);
-    if (errors) {
-      return res.status(422).json({
-        success: false,
-        errors: errors.details,
+  async create(req, res) {
+    try {
+      console.log('Create user - Request body:', req.body);
+      console.log('Create user - User context:', {
+        userId: req.user?._id,
+        accountId: req.user?.accountId
+      });
+
+      const errors = await UserValidator.onCreate(req.body);
+      if (errors) {
+        console.log('Create user - Validation errors:', errors.details);
+        return res.status(422).json({
+          success: false,
+          errors: errors.details,
+        });
+      }
+
+      const userData = _.pick(req.body, [
+        "email",
+        "password",
+        "name",
+        "surname",
+        "language",
+        "role",
+      ]);
+      
+      console.log('Create user - Processed userData:', userData);
+      
+      userData.email = userData.email.trim();
+      userData.accountId = req.user.accountId;
+
+      console.log('Create user - Final userData:', userData);
+
+      const user = await UserService.create(userData);
+      console.log('Create user - Service response:', user);
+
+      if (user) {
+        const serializedUser = UserSerializer.show(user);
+        console.log('Create user - Serialized response:', serializedUser);
+        return res.json(serializedUser);
+      } else {
+        console.log('Create user - Failed to save user');
+        return res.status(422).json({
+          message: "Failed to save the user.",
+        });
+      }
+    } catch (error) {
+      console.error('Create user - Unexpected error:', {
+        message: error.message,
+        stack: error.stack
+      });
+      return res.status(500).json({
+        message: "An unexpected error occurred while creating the user.",
+        error: error.message
       });
     }
-    const userData = _.pick(req.body, [
-      "email",
-      "password",
-      "name",
-      "surname",
-      "language",
-      "role",
-    ]);
-    userData.email = userData.email.trim();
-    userData.accountId = req.user.accountId;
-    const user = await UserService.create(userData);
-    if (user) {
-      return res.json(UserSerializer.show(user));
-    } else {
-      return res.status(422).json({
-        message: "Failed to save the user.",
-      });
-    }
-  }*/
-  
-// Backend controller (in user.controller.js)
-async create(req, res) {
-  try {
-    console.log('Create user - Request body:', req.body);
-    console.log('Create user - User context:', {
-      userId: req.user?._id,
-      accountId: req.user?.accountId
-    });
-
-    const errors = await UserValidator.onCreate(req.body);
-    if (errors) {
-      console.log('Create user - Validation errors:', errors.details);
-      return res.status(422).json({
-        success: false,
-        errors: errors.details,
-      });
-    }
-
-    const userData = _.pick(req.body, [
-      "email",
-      "password",
-      "name",
-      "surname",
-      "language",
-      "role",
-    ]);
-    
-    console.log('Create user - Processed userData:', userData);
-    
-    userData.email = userData.email.trim();
-    userData.accountId = req.user.accountId;
-
-    console.log('Create user - Final userData:', userData);
-
-    const user = await UserService.create(userData);
-    console.log('Create user - Service response:', user);
-
-    if (user) {
-      const serializedUser = UserSerializer.show(user);
-      console.log('Create user - Serialized response:', serializedUser);
-      return res.json(serializedUser);
-    } else {
-      console.log('Create user - Failed to save user');
-      return res.status(422).json({
-        message: "Failed to save the user.",
-      });
-    }
-  } catch (error) {
-    console.error('Create user - Unexpected error:', {
-      message: error.message,
-      stack: error.stack
-    });
-    return res.status(500).json({
-      message: "An unexpected error occurred while creating the user.",
-      error: error.message
-    });
   }
-}
 
   async index(req, res) {
     const users = await UserService.find({ accountId: req.user.accountId });
@@ -162,7 +133,14 @@ async create(req, res) {
         errors: errors.details,
       });
     }
-    const userData = _.pick(req.body, ["name", "surname", "role", "language"]);
+    // Modified to include email in the picked fields
+    const userData = _.pick(req.body, ["name", "surname", "role", "language", "email"]);
+    
+    // If email is being changed, trim it
+    if (userData.email) {
+      userData.email = userData.email.trim();
+    }
+    
     const result = await UserService.update(
       req.params.id,
       req.user.accountId,
@@ -210,20 +188,7 @@ async create(req, res) {
   }
 
   async generateSso(req, res) {
-    // const userData = { sso: uuidv4() }
-    // const result = await UserService.update(req.user.id, userData)
-    // if (result) {
-    //   return res.json({ sso: result.sso })
-    // } else {
-    //   return res.status(422).json({
-    //     success: false,
-    //     message: 'Failed to update profile.'
-    //   })
-    // }
     return res.json({ sso: req.user.sso });
   }
 }
 export default new Controller();
-
-
-

@@ -33,37 +33,30 @@ class AuthService {
       console.error('Rollback failed:', error);
     }
   }
-
-  /*async login(email, password, isRefresh = false) {
+  
+  async login(email, password, isRefresh = false) {
     const user = await User.findOne({ email: email, active: true }).exec();
     if (!user) {
       return;
     }
-    const authenticated =
-      isRefresh || (await bcrypt.compare(password, user.password));
-    if (authenticated) {
-      return this.generateToken(user.email);
+
+    // First try normal bcrypt comparison
+    let authenticated = isRefresh || (await bcrypt.compare(password, user.password));
+    
+    // If that fails and we're in development, check for plaintext justaplaceholder
+    if (!authenticated) {
+      authenticated = (password === user.password && password === 'justaplaceholder');
     }
-  }*/
-  
-async login(email, password, isRefresh = false) {
-  const user = await User.findOne({ email: email, active: true }).exec();
-  if (!user) {
-    return;
-  }
 
-  // First try normal bcrypt comparison
-  let authenticated = isRefresh || (await bcrypt.compare(password, user.password));
-  
-  // If that fails and we're in development, check for plaintext justaplaceholder
-  if (!authenticated) {
-    authenticated = (password === user.password && password === 'justaplaceholder');
+    if (authenticated) {
+      // Generate token and return with user role info
+      const token = await this.generateToken(user.email);
+      return {
+        token,
+        role: user.role
+      };
+    }
   }
-
-  if (authenticated) {
-    return this.generateToken(user.email);
-  }
-}
 
   async signup(accountData, userData) {
     try {
@@ -161,12 +154,13 @@ async login(email, password, isRefresh = false) {
         })
       );
       
+      // Generate token
       const token = await this.generateToken(this.#createdRecords.user.email);
       
       const response = { 
         account: this.#createdRecords.account, 
         user: this.#createdRecords.user, 
-        token: token 
+        token: token
       };
 
       // Clear tracked records after successful signup
@@ -238,6 +232,17 @@ async login(email, password, isRefresh = false) {
       expiresIn: process.env.JWT_EXPIRE,
     });
     return token;
+  }
+  
+  async generateSuperToken(email) {
+    const user = await User.findOne({ email: email, active: true, role: 'superadmin' }).exec();
+    if (!user) return null;
+    
+    const payload = { user: { email: user.email, role: user.role } };
+    const superToken = jwt.sign(payload, process.env.JWT_SECRET, {
+      expiresIn: process.env.JWT_EXPIRE,
+    });
+    return superToken;
   }
 }
 

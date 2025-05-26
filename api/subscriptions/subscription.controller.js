@@ -28,9 +28,12 @@ async subscribe(req, res, next) {
 
     console.log('Found user in controller:', user);  // Debug log
 
+    const { planId, planType } = req.body; // Extract both planId and planType
+
     const subscription = await SubscriptionService.subscribe(
       user,  // Pass entire user object instead of just ID
-      req.body.planId
+      planId,
+      planType // Pass planType to service
     );
     return res.status(200).json(subscription);
   } catch (error) {

@@ -85,6 +85,7 @@ class UserValidator {
       surname: Joi.string(),
       language: Joi.any().allow("it", "en"),
       role: Joi.any().allow("user", "admin"),
+      email: Joi.string().email() // Added email field to allow updates
     };
     const schema = Joi.object().keys(schemaKeys);
     const { error } = schema.validate(obj, { abortEarly: false });
@@ -123,5 +124,3 @@ class UserValidator {
 }
 
 export default new UserValidator();
-
-

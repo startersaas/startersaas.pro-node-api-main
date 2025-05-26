@@ -123,12 +123,13 @@ class Controller {
     if (error) {
       return res.status(422).json(error.details);
     }
-    const token = await AuthService.login(req.body.email, req.body.password);
-    if (token) {
+    const result = await AuthService.login(req.body.email, req.body.password);
+    if (result) {
       return res.json({
         success: true,
         message: "Enjoy your tokens!",
-        token: token,
+        token: result.token,
+        role: result.role
       });
     } else {
       return res.status(401).json({ message: "Email or password invalid" });
@@ -187,7 +188,7 @@ class Controller {
       return res.json({
         success: true,
         message: "Enjoy your tokens!",
-        token: token,
+        token: token.token
       });
     }
   }

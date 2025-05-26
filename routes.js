@@ -1,5 +1,7 @@
-// routes.js
+// Modified part of routes.js file
+
 import passport from "passport";
+import { authenticateSuper, authenticateUsers } from "./common/passport.js";
 
 import accountRouter from "./api/accounts/account.router.js";
 import authRouter from "./api/auth/auth.router.js";
@@ -24,28 +26,31 @@ export default function routes(app) {
   app.use("/api/v1/auth", authRouter);
   app.use(
     "/api/v1/users",
-    passport.authenticate("jwt", { session: false }),
+    authenticateUsers(), // Now accepts both regular and super admin JWT
     setLang(),
     userRouter
   );
+  
+  // Modified to use Super Admin authentication for workspaces
   app.use(
     "/api/v1/workspaces",
-    passport.authenticate("jwt", { session: false }),
+    authenticateSuper(), // Using Super Admin authentication here
     setLang(),
     workspaceRouter
   );
+  
   app.use(
     "/api/v1/accounts",
-    passport.authenticate("jwt", { session: false }),
+    authenticateUsers(), // Now accepts both regular and super admin JWT
     setLang(),
-    authorizeRequest([ROLE.ADMIN]),
+    authorizeRequest([ROLE.ADMIN, ROLE.SUPER_ADMIN]), // Modified to include SUPER_ADMIN
     accountRouter
   );
   app.use("/api/v1/stripe/webhook", webhookRouter);
   app.use("/api/v1/stripe", subscriptionRouter);
   app.use(
     "/api/v1/teams",
-    passport.authenticate("jwt", { session: false }),
+    authenticateUsers(), // Now accepts both regular and super admin JWT
     setLang(),
     authorizeRequest([ROLE.ADMIN]),
     teamRouter
@@ -54,17 +59,17 @@ export default function routes(app) {
   // Leads and tokens routes with subscription check
   app.use(
     "/api/v1/leads",
-    passport.authenticate("jwt", { session: false }),
+    authenticateUsers(), // Now accepts both regular and super admin JWT
     setLang(),
-    authorizeSubscription(),  // New middleware for subscription check
+    authorizeSubscription(),
     leadsRouter
   );
 
   app.use(
     "/api/v1/tokens",
-    passport.authenticate("jwt", { session: false }),
+    authenticateUsers(), // Now accepts both regular and super admin JWT
     setLang(),
-    authorizeSubscription(),  // New middleware for subscription check
+    authorizeSubscription(),
     tokensRouter
   );
   

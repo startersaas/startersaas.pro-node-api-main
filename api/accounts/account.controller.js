@@ -1,4 +1,3 @@
-// ./api/accounts/account.controller.js
 import _ from "lodash";
 import AccountSerializer from "./account.serializer.js";
 import AccountService from "./account.service.js";
@@ -21,6 +20,7 @@ class Controller {
       "companyEmail",
       "companyPec",
       "companyCountry",
+      "planType", // Added planType to allowed fields
     ]);
     const accountErrors = await AccountValidator.onUpdate(accountData);
     if (accountErrors) {
@@ -36,6 +36,49 @@ class Controller {
       return res.status(422).json({
         success: false,
         message: "Failed to update account.",
+      });
+    }
+  }
+
+  // New controller method to set trial period
+  async setTrialPeriod(req, res) {
+    try {
+      const { id: accountId } = req.params;
+      const { trialDays } = req.body;
+      
+      console.log(`Received request to set trial period for account ${accountId} to ${trialDays} days`);
+      
+      // Validate input
+      if (!trialDays || isNaN(parseInt(trialDays)) || parseInt(trialDays) < 0) {
+        console.log('Validation failed: Invalid trial days value');
+        return res.status(422).json({
+          success: false,
+          message: "Trial days must be a valid positive number"
+        });
+      }
+      
+      const trialDaysInt = parseInt(trialDays);
+      console.log(`Parsed trial days: ${trialDaysInt}`);
+      
+      // Call service method to update the trial period
+      const result = await AccountService.setTrialPeriod(accountId, trialDaysInt);
+      
+      if (result) {
+        console.log('Trial period set successfully');
+        return res.json(AccountSerializer.show(result));
+      } else {
+        console.log('Failed to update trial period');
+        return res.status(422).json({
+          success: false,
+          message: "Failed to update trial period."
+        });
+      }
+    } catch (error) {
+      console.error('Error in setTrialPeriod controller:', error);
+      return res.status(500).json({
+        success: false,
+        message: "Server error while updating trial period",
+        error: error.message
       });
     }
   }

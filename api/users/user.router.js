@@ -12,23 +12,19 @@ export default express
   .put("/me/change-password", wrap(userController.changeMyPassword))
   .put("/me/generate-sso", wrap(userController.generateSso))
   .post("/", [
-    wrap(authorizeRequest([ROLE.ADMIN])),
+    wrap(authorizeRequest([ROLE.ADMIN, ROLE.SUPER_ADMIN])),
     wrap(userController.create),
   ])
-  .get("/", [wrap(authorizeRequest([ROLE.ADMIN])), wrap(userController.index)])
+  .get("/", [wrap(authorizeRequest([ROLE.ADMIN, ROLE.SUPER_ADMIN])), wrap(userController.index)])
   .get("/:id", [
-    wrap(authorizeRequest([ROLE.ADMIN])),
+    wrap(authorizeRequest([ROLE.ADMIN, ROLE.SUPER_ADMIN])),
     wrap(userController.byId),
   ])
   .put("/:id", [
-    wrap(authorizeRequest([ROLE.ADMIN])),
+    wrap(authorizeRequest([ROLE.ADMIN, ROLE.SUPER_ADMIN])),
     wrap(userController.update),
   ])
   .delete("/:id", [
-    wrap(authorizeRequest([ROLE.ADMIN])),
+    wrap(authorizeRequest([ROLE.ADMIN, ROLE.SUPER_ADMIN])),
     wrap(userController.delete),
   ]);
-
-
-
-

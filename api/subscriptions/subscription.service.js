@@ -149,7 +149,7 @@ async createCustomer(userId) {
     }
   }*/
   
-async subscribe(user, planId) {
+async subscribe(user, planId, planType) {
   if (!user || !user._id || !planId) {
     throw new ApplicationError('Missing required parameters', {}, 400);
   }
@@ -157,7 +157,9 @@ async subscribe(user, planId) {
   console.log('Starting subscription process for user:', {
     userId: user._id,
     email: user.email,
-    accountId: user.accountId
+    accountId: user.accountId,
+    planId,
+    planType
   });
 
   try {
@@ -220,9 +222,10 @@ async subscribe(user, planId) {
       });
     }
 
-    // Update the account with subscription info
+    // Update the account with subscription info including planType
     await AccountService.update(account._id, {
       stripePlanId: planId,
+      planType: planType, // Use the planType passed from frontend
       subscriptionExpiresAt: new Date(subscription.current_period_end * 1000)
     });
 

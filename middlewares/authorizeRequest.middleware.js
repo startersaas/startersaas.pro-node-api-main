@@ -1,14 +1,29 @@
-// middlewares/authorizeRequest.middleware
-import { getStatusCode, StatusCodes } from "http-status-codes";
+// middlewares/authorizeRequest.middleware.js
+import { StatusCodes } from "http-status-codes";
 import ApplicationError from "../libs/errors/application.error.js";
 
 export default (allowedRoles, condition) => {
   return async (req, res, next) => {
     const user = req.user;
+    
+    console.log("=============================================");
+    console.log("Debug authorizeRequest middleware");
+    console.log("User:", user ? {
+      id: user._id,
+      email: user.email,
+      role: user.role,
+    } : null);
+    console.log("Allowed roles:", allowedRoles);
+    console.log("User has allowed role?", Array.isArray(allowedRoles) 
+      ? allowedRoles.includes(user?.role) 
+      : user?.role === allowedRoles);
+    console.log("URL:", req.originalUrl);
+    console.log("Method:", req.method);
+    console.log("=============================================");
 
     if (!user) {
       throw new ApplicationError(
-        getStatusCode(StatusCodes.UNAUTHORIZED),
+        StatusCodes.UNAUTHORIZED, // Just use the number directly
         "Not authorized",
         StatusCodes.UNAUTHORIZED
       );
@@ -17,15 +32,24 @@ export default (allowedRoles, condition) => {
     let isAllowed = Array.isArray(allowedRoles)
       ? allowedRoles.includes(user.role)
       : user.role === allowedRoles;
+      
+    console.log("Initial isAllowed:", isAllowed);
+    
     if (condition && typeof condition === "function") {
-      isAllowed = await condition(user, req);
+      const conditionResult = await condition(user, req);
+      console.log("Condition function result:", conditionResult);
+      isAllowed = conditionResult;
     }
+    
+    console.log("Final isAllowed:", isAllowed);
 
     if (isAllowed) {
+      console.log("Access allowed, proceeding to next middleware");
       next();
     } else {
+      console.log("Access denied, throwing 403 error");
       throw new ApplicationError(
-        getStatusCode(StatusCodes.FORBIDDEN),
+        StatusCodes.FORBIDDEN, // Just use the number directly 
         "Access is forbidden",
         StatusCodes.FORBIDDEN
       );

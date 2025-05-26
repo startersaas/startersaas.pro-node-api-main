@@ -5,6 +5,7 @@ class SubscriptionValidator {
   async onCreate(obj) {
     const schemaKeys = {
       planId: Joi.string().required(),
+      planType: Joi.string().valid("basic", "premium", "pro").required(),
     };
     const schema = Joi.object().keys(schemaKeys);
     const { error } = schema.validate(obj, { abortEarly: false });

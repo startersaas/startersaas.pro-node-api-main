@@ -1,3 +1,4 @@
+// api/workspaces/workspace.controller.js
 import * as fs from "fs";
 import * as path from "path";
 import _ from "lodash";
@@ -10,7 +11,8 @@ class Controller {
     const workspaces = await WorkspaceService.find({ 
       $or: [
         { userId: req.user._id }, 
-        { "teams._id": { $in: req.user.teams?.map(team => team._id) || [] } }
+        { "teams._id": { $in: req.user.teams?.map(team => team._id) || [] } },
+        { "members.userId": req.user._id }  // Add this to support the new members field
       ],
       accountId: req.user.accountId
     });
@@ -51,16 +53,51 @@ class Controller {
       });
     }
     
+    // Add the current user to the members array if not already included
+    const members = req.body.members || [];
+    const userAlreadyMember = members.some(member => 
+      member.userId && member.userId.toString() === req.user._id.toString()
+    );
+    
+    if (!userAlreadyMember) {
+      members.push({
+        userId: req.user._id,
+        name: req.user.name,
+        email: req.user.email,
+        role: "admin",
+        joinedAt: new Date()
+      });
+    }
+    
     const workspaceData = _.pick(req.body, [
       "name",
+      "slug",
       "description",
+      "timezone",
       "filePath",
       "fileType",
       "fileSize",
       "metadata",
       "isPublic",
-      "teams"
+      "teams",
+      "contacts",
+      "projects",
+      "meetings",
+      "notes",
+      "tasks",
+      "mysqlHost",
+      "mysqlPort",
+      "mysqlUser",
+      "mysqlPassword",
+      "mysqlDatabase",
+      "mysqlTable",
+      "mysqlConnectionType"
     ]);
+    
+    // Add the members array
+    workspaceData.members = members;
+    // Set the ownerId to the current user
+    workspaceData.ownerId = req.user._id;
     
     const workspace = await WorkspaceService.create(
       workspaceData,
@@ -89,13 +126,28 @@ class Controller {
     
     const workspaceData = _.pick(req.body, [
       "name",
+      "slug",
       "description",
+      "timezone",
       "filePath",
       "fileType",
       "fileSize",
       "metadata",
       "isPublic",
-      "teams"
+      "teams",
+      "members",
+      "contacts",
+      "projects",
+      "meetings",
+      "notes",
+      "tasks",
+      "mysqlHost",
+      "mysqlPort",
+      "mysqlUser",
+      "mysqlPassword",
+      "mysqlDatabase",
+      "mysqlTable",
+      "mysqlConnectionType"
     ]);
     
     const workspace = await WorkspaceService.update(
@@ -136,6 +188,7 @@ class Controller {
   }
 
   async getWorkspaceFile(req, res) {
+    // Existing implementation, unchanged
     try {
       const workspaceName = req.params.name;
       
@@ -183,6 +236,82 @@ class Controller {
       res.status(500).json({
         success: false,
         message: "Failed to retrieve workspace file."
+      });
+    }
+  }
+
+  // The database methods remain unchanged
+  async getTableData(req, res) {
+    try {
+      const workspaceId = req.params.id;
+      const limit = req.query.limit ? parseInt(req.query.limit) : 100;
+      
+      // Get the table data from the service
+      const result = await WorkspaceService.getTableData(
+        workspaceId,
+        req.user._id,
+        req.user.accountId,
+        limit
+      );
+      
+      return res.json({
+        success: true,
+        data: result
+      });
+    } catch (error) {
+      console.error('Error fetching table data:', error);
+      return res.status(500).json({
+        success: false,
+        message: error.message || "Failed to retrieve table data."
+      });
+    }
+  }
+  
+  async listTables(req, res) {
+    try {
+      const workspaceId = req.params.id;
+      
+      // Get list of tables from the service
+      const tables = await WorkspaceService.listTables(
+        workspaceId,
+        req.user._id,
+        req.user.accountId
+      );
+      
+      return res.json({
+        success: true,
+        tables: tables
+      });
+    } catch (error) {
+      console.error('Error listing tables:', error);
+      return res.status(500).json({
+        success: false,
+        message: error.message || "Failed to list database tables."
+      });
+    }
+  }
+  
+  async testConnection(req, res) {
+    try {
+      const workspaceId = req.params.id;
+      
+      // Test the database connection
+      const result = await WorkspaceService.testDatabaseConnection(
+        workspaceId,
+        req.user._id,
+        req.user.accountId
+      );
+      
+      return res.json({
+        success: true,
+        message: "Database connection successful",
+        details: result
+      });
+    } catch (error) {
+      console.error('Error testing database connection:', error);
+      return res.status(500).json({
+        success: false,
+        message: error.message || "Failed to connect to database."
       });
     }
   }
